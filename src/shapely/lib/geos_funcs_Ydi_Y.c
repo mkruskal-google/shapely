@@ -255,7 +255,7 @@ DEFINE_Ydi_Y(GEOSGeom_setPrecision_r);
     \
     static PyMethodDef Py##func_name##_Scalar_Def = { \
         #py_name "_scalar", \
-        (PyCFunction)Py##func_name##_Scalar, \
+        _PyCFunction_CAST(Py##func_name##_Scalar), \
         METH_FASTCALL, \
         #py_name " scalar implementation" \
     }; \

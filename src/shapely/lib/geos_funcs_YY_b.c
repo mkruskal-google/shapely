@@ -270,7 +270,7 @@ DEFINE_YY_b(GEOSCoveredBy_r, GEOSPreparedCoveredBy_r);
     /* Create Python function */ \
     static PyMethodDef Py##func##_Scalar_Def = { \
         #py_name "_scalar",                   /* Function name */ \
-        (PyCFunction)Py##func##_Scalar,       /* C function pointer */ \
+        _PyCFunction_CAST(Py##func##_Scalar), /* C function pointer */ \
         METH_FASTCALL,                        /* Function takes fast call arguments */ \
         #py_name " scalar implementation"     /* Docstring */ \
     }; \

@@ -189,7 +189,7 @@ int init_geos_funcs_YYO_b(PyObject* m, PyObject* d) {
 
   static PyMethodDef PyRelatePattern_Scalar_Def = {
       "relate_pattern_scalar",
-      (PyCFunction)PyRelatePattern_Scalar,
+      _PyCFunction_CAST(PyRelatePattern_Scalar),
       METH_FASTCALL,
       "relate_pattern scalar implementation"
   };

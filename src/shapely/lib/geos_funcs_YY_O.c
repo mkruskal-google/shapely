@@ -144,7 +144,7 @@ int init_geos_funcs_YY_O(PyObject* m, PyObject* d) {
 
   static PyMethodDef PyRelate_Scalar_Def = {
       "relate_scalar",
-      (PyCFunction)PyRelate_Scalar,
+      _PyCFunction_CAST(PyRelate_Scalar),
       METH_FASTCALL,
       "relate scalar implementation"
   };

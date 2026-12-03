@@ -301,7 +301,7 @@ DEFINE_YY_Y(GEOSSplit_r);
     /* Create Python function */ \
     static PyMethodDef Py##func_name##_Scalar_Def = { \
         #py_name "_scalar",                   /* Function name */ \
-        (PyCFunction)Py##func_name##_Scalar,  /* C function pointer */ \
+        _PyCFunction_CAST(Py##func_name##_Scalar),  /* C function pointer */ \
         METH_FASTCALL,                        /* Fast call convention */ \
         #py_name " scalar implementation"     /* Docstring */ \
     }; \
