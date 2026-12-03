@@ -139,7 +139,7 @@ int init_geos_funcs_Y_O(PyObject* m, PyObject* d) {
 
   static PyMethodDef PyIsValidReason_Scalar_Def = {
       "is_valid_reason_scalar",
-      (PyCFunction)PyIsValidReason_Scalar,
+      _PyCFunction_CAST(PyIsValidReason_Scalar),
       METH_FASTCALL,
       "is_valid_reason scalar implementation"
   };

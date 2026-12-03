@@ -268,7 +268,7 @@ DEFINE_Ydd_b(GEOSPreparedIntersects_r);
     \
     static PyMethodDef Py##func##_Scalar_Def = { \
         #py_name "_scalar",                   \
-        (PyCFunction)Py##func##_Scalar,       \
+        _PyCFunction_CAST(Py##func##_Scalar), \
         METH_FASTCALL,                        \
         #py_name " scalar implementation"     \
     }; \
