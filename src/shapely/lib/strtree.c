@@ -19,47 +19,42 @@
 #include "strtree.h"
 #include "vector.h"
 
-/* GEOS function that takes a prepared geometry and a regular geometry
- * and returns bool value */
+/* Evaluate a prepared predicate function based on ID.  See
+ * strtree.py::BinaryPredicate for lookup table of id to function name */
 
-typedef char FuncGEOS_YpY_b(GEOSContextHandle_t context, const GEOSPreparedGeometry* a,
-                            const GEOSGeometry* b);
-
-/* get predicate function based on ID.  See strtree.py::BinaryPredicate for
- * lookup table of id to function name */
-
-FuncGEOS_YpY_b* get_predicate_func(int predicate_id) {
+static char evaluate_prepared_predicate(GEOSContextHandle_t context, int predicate_id,
+                                        const GEOSPreparedGeometry* a,
+                                        const GEOSGeometry* b) {
   switch (predicate_id) {
     case 1: {  // intersects
-      return GEOSPreparedIntersects_r;
+      return GEOSPreparedIntersects_r(context, a, b);
     }
     case 2: {  // within
-      return GEOSPreparedWithin_r;
+      return GEOSPreparedWithin_r(context, a, b);
     }
     case 3: {  // contains
-      return GEOSPreparedContains_r;
+      return GEOSPreparedContains_r(context, a, b);
     }
     case 4: {  // overlaps
-      return GEOSPreparedOverlaps_r;
+      return GEOSPreparedOverlaps_r(context, a, b);
     }
     case 5: {  // crosses
-      return GEOSPreparedCrosses_r;
+      return GEOSPreparedCrosses_r(context, a, b);
     }
     case 6: {  // touches
-      return GEOSPreparedTouches_r;
+      return GEOSPreparedTouches_r(context, a, b);
     }
     case 7: {  // covers
-      return GEOSPreparedCovers_r;
+      return GEOSPreparedCovers_r(context, a, b);
     }
     case 8: {  // covered_by
-      return GEOSPreparedCoveredBy_r;
+      return GEOSPreparedCoveredBy_r(context, a, b);
     }
     case 9: {  // contains_properly
-      return GEOSPreparedContainsProperly_r;
+      return GEOSPreparedContainsProperly_r(context, a, b);
     }
-    default: {  // unknown predicate
-      PyErr_SetString(PyExc_ValueError, "Invalid query predicate");
-      return NULL;
+    default: {
+      return 2;
     }
   }
 }
@@ -211,8 +206,8 @@ void query_callback(void* item, void* user_data) {
  *
  * Parameters
  * ----------
- * predicate_func: pointer to a prepared predicate function, e.g.,
- *   GEOSPreparedIntersects_r
+ * predicate_id: ID of prepared predicate function (1-9, see
+ *   strtree.py::BinaryPredicate)
  *
  * geom: input geometry to prepare and test against each geometry in the tree specified by
  *   in_indexes.
@@ -232,7 +227,7 @@ void query_callback(void* item, void* user_data) {
  * Returns PGERR_GEOS_EXCEPTION if an error was encountered or PGERR_SUCCESS otherwise
  * */
 
-static char evaluate_predicate(GEOSContextHandle_t context, FuncGEOS_YpY_b* predicate_func,
+static char evaluate_predicate(GEOSContextHandle_t context, int predicate_id,
                                GEOSGeometry* geom, GEOSPreparedGeometry* prepared_geom,
                                tree_geom_vec_t* in_geoms, tree_geom_vec_t* out_geoms,
                                npy_intp* count) {
@@ -269,7 +264,8 @@ static char evaluate_predicate(GEOSContextHandle_t context, FuncGEOS_YpY_b* pred
     get_geom(pg_geom, &target_geom);
 
     // keep the geometry if it passes the predicate
-    predicate_result = predicate_func(context, prepared_geom_tmp, target_geom);
+    predicate_result = evaluate_prepared_predicate(context, predicate_id,
+                                                   prepared_geom_tmp, target_geom);
     if (predicate_result == 2) {
       // error evaluating predicate; break and cleanup prepared geometry below
       errstate = PGERR_GEOS_EXCEPTION;
@@ -313,7 +309,6 @@ static PyObject* STRtree_query(PyObject* obj, PyObject* args) {
   GEOSPreparedGeometry* prepared_geom = NULL;
   index_vec_t src_indexes;  // Indices of input geometries
   npy_intp i, j, n, size, geom_index;
-  FuncGEOS_YpY_b* predicate_func = NULL;
   char* head_ptr = (char*)self->_geoms;
   PyArrayObject* result;
 
@@ -349,11 +344,9 @@ static PyObject* STRtree_query(PyObject* obj, PyObject* args) {
     return NULL;
   }
 
-  if (predicate_id != 0) {
-    predicate_func = get_predicate_func(predicate_id);
-    if (predicate_func == NULL) {
-      return NULL;
-    }
+  if (predicate_id != 0 && (predicate_id < 1 || predicate_id > 9)) {
+    PyErr_SetString(PyExc_ValueError, "Invalid query predicate");
+    return NULL;
   }
 
   n = PyArray_SIZE(pg_geoms);
@@ -400,8 +393,8 @@ static PyObject* STRtree_query(PyObject* obj, PyObject* args) {
       }
     } else {
       // Tree geometries that meet the predicate are pushed onto target_geoms
-      errstate = evaluate_predicate(ctx, predicate_func, geom, prepared_geom,
-                                    &query_geoms, &target_geoms, &size);
+      errstate = evaluate_predicate(ctx, predicate_id, geom, prepared_geom, &query_geoms,
+                                    &target_geoms, &size);
 
       if (errstate != PGERR_SUCCESS) {
         kv_destroy(query_geoms);
